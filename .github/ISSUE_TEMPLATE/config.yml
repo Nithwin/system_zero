@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Community Discussions 💬
+    url: https://github.com/Nithwin/system_zero/discussions
+    about: Ask questions, share recovery progress, and discuss new Solo Leveling RPG mechanics.
+  - name: Security Vulnerabilities 🛡️
+    url: https://github.com/Nithwin/system_zero/security/policy
+    about: Report potential security vulnerabilities or AI prompt injection risks privately.
