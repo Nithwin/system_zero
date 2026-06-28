@@ -52,3 +52,4 @@ app.*.map.json
 # Generated code files (optional, but good for cleanliness if you prefer to build_runner build)
 # *.g.dart
 
+/seed

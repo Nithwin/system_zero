@@ -77,17 +77,17 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = const [
-    HudScreen(),
-    TimeShadowScreen(),
-    SosRaidScreen(),
-    RulesScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final screens = [
+      HudScreen(onNavigateTab: (i) => setState(() => _currentIndex = i)),
+      const TimeShadowScreen(),
+      const SosRaidScreen(),
+      const RulesScreen(),
+    ];
+
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _screens),
+      body: IndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppTheme.surfaceCard,

@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/glowing_widgets.dart';
+import 'package:drift/drift.dart' hide Column;
+import '../../data/local/app_database.dart';
 import '../../core/constants/rpg_constants.dart';
 import '../../providers.dart';
 
 /// The main Hunter HUD dashboard — now powered by Drift DB via Riverpod.
 class HudScreen extends ConsumerStatefulWidget {
-  const HudScreen({super.key});
+  final void Function(int tabIndex)? onNavigateTab;
+  const HudScreen({super.key, this.onNavigateTab});
 
   @override
   ConsumerState<HudScreen> createState() => _HudScreenState();
@@ -19,6 +22,7 @@ class HudScreen extends ConsumerStatefulWidget {
 class _HudScreenState extends ConsumerState<HudScreen> {
   late Timer _timer;
   int _tickCounter = 0; // Forces UI rebuild every second for live timers
+  bool _notificationsBuffEnabled = true;
 
   @override
   void initState() {
@@ -90,7 +94,7 @@ class _HudScreenState extends ConsumerState<HudScreen> {
                       ).animate(onPlay: (c) => c.repeat(reverse: true)).fadeIn(duration: 800.ms),
                       const Spacer(),
                       IconButton(
-                        onPressed: () {},
+                        onPressed: () => _showSettingsDialog(context, hunter),
                         icon: const Icon(Icons.settings_outlined, color: AppTheme.textMuted, size: 22),
                       ),
                     ],
@@ -219,6 +223,106 @@ class _HudScreenState extends ConsumerState<HudScreen> {
                     },
                   ),
 
+                  const SizedBox(height: 20),
+
+                  // ─── Community Pulse ───
+                  GlassCard(
+                    glowColor: AppTheme.neonPurple,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.neonPurple.withOpacity(0.18),
+                          ),
+                          child: const Icon(Icons.groups_rounded, color: AppTheme.neonPurple),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('COMMUNITY PULSE', style: GoogleFonts.jetBrainsMono(
+                                color: AppTheme.neonPurple, fontSize: 11, letterSpacing: 2,
+                              )),
+                              const SizedBox(height: 4),
+                              Text('312 hunters checked in today', style: GoogleFonts.outfit(
+                                color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w600,
+                              )),
+                              Text('Consistency grows faster with shared accountability.', style: GoogleFonts.outfit(
+                                color: AppTheme.textMuted, fontSize: 12,
+                              )),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 260.ms),
+
+                  const SizedBox(height: 14),
+
+                  // ─── Milestone Roadmap ───
+                  GlassCard(
+                    glowColor: AppTheme.systemRed.withOpacity(0.5),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('MILESTONE ROADMAP', style: GoogleFonts.jetBrainsMono(
+                          color: AppTheme.systemRed, fontSize: 11, letterSpacing: 2,
+                        )),
+                        const SizedBox(height: 10),
+                        _buildMilestoneTile(days: 30, label: 'Lower anxiety and sharper focus', color: Colors.orange),
+                        const SizedBox(height: 8),
+                        _buildMilestoneTile(days: 60, label: 'Higher confidence and stable habits', color: Colors.green),
+                        const SizedBox(height: 8),
+                        _buildMilestoneTile(days: 90, label: 'Identity-level discipline shift', color: AppTheme.neonCyan),
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 320.ms),
+
+                  const SizedBox(height: 14),
+
+                  // ─── Notification Buffs ───
+                  GlassCard(
+                    glowColor: _notificationsBuffEnabled ? AppTheme.neonCyan : AppTheme.textMuted,
+                    child: Row(
+                      children: [
+                        Icon(
+                          _notificationsBuffEnabled ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
+                          color: _notificationsBuffEnabled ? AppTheme.neonCyan : AppTheme.textMuted,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('NOTIFICATION BUFFS', style: GoogleFonts.jetBrainsMono(
+                                color: _notificationsBuffEnabled ? AppTheme.neonCyan : AppTheme.textMuted,
+                                fontSize: 11,
+                                letterSpacing: 2,
+                              )),
+                              const SizedBox(height: 2),
+                              Text(
+                                _notificationsBuffEnabled
+                                    ? 'Streak reminder active at 8:00 PM'
+                                    : 'Buff disabled. Re-enable to protect streaks.',
+                                style: GoogleFonts.outfit(color: AppTheme.textMuted, fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch.adaptive(
+                          value: _notificationsBuffEnabled,
+                          activeThumbColor: AppTheme.neonCyan,
+                          activeTrackColor: AppTheme.neonCyan.withOpacity(0.4),
+                          onChanged: (v) => setState(() => _notificationsBuffEnabled = v),
+                        ),
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 360.ms),
+
                   const SizedBox(height: 24),
 
                   // ─── Quick Actions ───
@@ -236,15 +340,14 @@ class _HudScreenState extends ConsumerState<HudScreen> {
                           onTap: () async {
                             final gameService = ref.read(gameServiceProvider);
                             await gameService.dailyCheckIn();
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('⚡ Check-in complete! +50 XP', style: GoogleFonts.outfit()),
-                                  backgroundColor: AppTheme.neonCyan,
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(
+                                content: Text('⚡ Check-in complete! +50 XP', style: GoogleFonts.outfit()),
+                                backgroundColor: AppTheme.neonCyan,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
                           },
                         ),
                       ),
@@ -255,7 +358,7 @@ class _HudScreenState extends ConsumerState<HudScreen> {
                           label: 'SOS\nBoss Raid',
                           color: AppTheme.systemRed,
                           onTap: () {
-                            // Navigate to SOS tab
+                            widget.onNavigateTab?.call(2);
                           },
                         ),
                       ),
@@ -266,7 +369,7 @@ class _HudScreenState extends ConsumerState<HudScreen> {
                           label: 'Time\nShadow',
                           color: AppTheme.neonPurple,
                           onTap: () {
-                            // Navigate to Time Shadow tab
+                            widget.onNavigateTab?.call(1);
                           },
                         ),
                       ),
@@ -334,5 +437,84 @@ class _HudScreenState extends ConsumerState<HudScreen> {
       case 'fastfood': return Icons.fastfood;
       default: return Icons.block;
     }
+  }
+
+  Widget _buildMilestoneTile({required int days, required String label, required Color color}) {
+    return Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color.withOpacity(0.18),
+            border: Border.all(color: color.withOpacity(0.5)),
+          ),
+          child: Center(
+            child: Text(
+              '$days',
+              style: GoogleFonts.jetBrainsMono(color: color, fontSize: 10, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.w500),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showSettingsDialog(BuildContext context, HunterProfile hunter) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppTheme.neonCyan.withOpacity(0.3))),
+        title: Row(
+          children: [
+            const Icon(Icons.settings, color: AppTheme.neonCyan),
+            const SizedBox(width: 8),
+            Text('SYSTEM SETTINGS', style: GoogleFonts.jetBrainsMono(color: AppTheme.textPrimary, fontSize: 16)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Hunter: ${hunter.name}', style: GoogleFonts.outfit(color: AppTheme.textPrimary, fontSize: 16)),
+            Text('Rank: ${hunter.rank} (Level ${hunter.level})', style: GoogleFonts.outfit(color: AppTheme.neonCyan, fontSize: 14)),
+            const SizedBox(height: 16),
+            Text('Philosophy: ${hunter.moralFramework}', style: GoogleFonts.outfit(color: AppTheme.textMuted, fontSize: 13)),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  final db = ref.read(databaseProvider);
+                  await (db.update(db.hunterProfiles)..where((t) => t.id.equals(hunter.id))).write(
+                    const HunterProfilesCompanion(isOnboardingCompleted: Value(false)),
+                  );
+                  ref.invalidate(isOnboardingCompletedProvider);
+                },
+                icon: const Icon(Icons.restart_alt, color: Colors.black),
+                label: Text('RECALIBRATE SYSTEM\n(RESET ONBOARDING)', textAlign: TextAlign.center, style: GoogleFonts.outfit(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12)),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.systemRed, padding: const EdgeInsets.symmetric(vertical: 12)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('CLOSE', style: GoogleFonts.jetBrainsMono(color: AppTheme.neonCyan)),
+          ),
+        ],
+      ),
+    );
   }
 }
